@@ -1,0 +1,259 @@
+/* =======================
+   Page Style
+======================= */
+body {
+  background-color: #000;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  position: relative;
+}
+
+/* Main Container */
+.dashboard-container {
+  background-color: #111;
+  border: 1px solid #444;
+  padding: 40px;
+  border-radius: 6px;
+  width: 380px;
+  text-align: center;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  transition: all 0.3s ease-in-out;
+  position: relative;
+}
+/*welcome message*/
+.top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+#welcomeText {
+  font-size: 1.1rem;
+  color: white;
+  margin-top: -20px;
+}
+
+/* =======================
+   State Box
+======================= */
+.state-box {
+  border: 1px solid #fff;
+  padding: 15px;
+  margin-bottom: 20px;
+  margin-top:40px; 
+  text-align: center;
+  border-radius: 4px;
+  background-color: transparent;
+  transition: all 0.3s ease;
+}
+
+.state-box span {
+  font-size: 1.1em;
+  font-weight: bold;
+}
+
+.state-box p {
+  font-size: 0.9em;
+  margin-top: 5px;
+  color: #aaa;
+}
+
+/* =======================
+   Clock Circle
+======================= */
+.clock-circle {
+  border: 1px solid #fff;
+  border-radius: 50%;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.clock-circle span {
+  font-size: 0.9em;
+  text-align: center;
+  line-height: 1.4em;
+}
+
+/* =======================
+   Main Clock Buttons (Clock In/Out)
+======================= */
+.main-controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.main-btn {
+  flex: 1;
+  padding: 12px 0;
+  border: 1px solid white;
+  background: none;
+  color: white;
+  border-radius: 4px;
+  font-size: 1em;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.main-btn:hover:not(:disabled) {
+  background-color: #241dfd;
+  border-color: #241dfd;
+}
+
+.main-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: #333;
+  border-color: #555;
+}
+
+/* =======================
+   Hamburger Menu
+======================= */
+.hamburger-menu {
+  position: absolute;
+  top: 20px;
+  right: 15px;
+  width: 30px;
+  height: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+.hamburger-menu .bar {
+  height: 4px;
+  width: 100%;
+  background-color: white;
+  border-radius: 2px;
+}
+
+/* =======================
+   Sidebar
+======================= */
+.sidebar {
+  position: absolute;
+  top: 60px;
+  right: 30px;
+  background-color: #111;
+  border: 1px solid #444;
+  border-radius: 6px;
+  padding: 20px;
+  display: none; /* Hidden initially */
+  flex-direction: column;
+  gap: 20px;
+  width: 220px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  z-index: 999;
+}
+
+.side-btn,
+.logout-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid white;
+  background: none;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.side-btn:hover,
+.logout-btn:hover {
+  background-color: #241dfd;
+  border-color: #241dfd;
+}
+
+/* Deactivate / Reactivate row */
+.side-row {
+  display: flex;
+  gap: 10px;
+}
+
+.side-row button {
+  flex: 1;
+}
+
+/* =======================
+   Deactivate / Reactivate Buttons
+======================= */
+.danger-btn, .success-btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.3s ease;
+  color: white;
+}
+
+.danger-btn {
+  background-color: #d9534f;
+}
+
+.danger-btn:hover:not([disabled]) {
+  background-color: #c9302c;
+}
+
+.success-btn {
+  background-color: #28a745;
+}
+
+.success-btn:hover:not([disabled]) {
+  background-color: #218838;
+}
+
+button[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =======================
+   Responsive Design
+======================= */
+@media (max-width: 480px) {
+  .dashboard-container {
+    width: 100%;
+    padding: 30px 20px;
+  }
+
+  .state-box {
+    margin-bottom: 20px;
+  }
+
+  .clock-circle {
+    width: 140px;
+    height: 140px;
+    margin-bottom: 20px;
+  }
+
+  .main-controls {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sidebar {
+    width: 100%;
+    top: 70px;
+    right: 0;
+  }
+
+  .side-row {
+    flex-direction: column;
+  }
+}

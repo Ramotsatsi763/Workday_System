@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Monthly Progress</title>
+<link rel="stylesheet" href="progress.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="card">
+
+    <label>User:</label>
+    <input id="userName" disabled>
+
+    <label>Year/Month:</label>
+    <input id="yearMonthInput" disabled>
+
+    <!-- CALENDAR SECTION -->
+    <div class="calendar-box">
+        <div class="weekdays">
+            <div>Sun</div>
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div>Sat</div>
+        </div>
+
+        <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+        <span id="progress-text">0/160</span>
+    </div>
+
+    <button id="exitBtn">Return to Dashboard</button>
+	<div class="export-buttons">
+	<button id="exportToPDF" onclick="exportToPDF()">Export PDF</button>
+	<button id="exportToExcel" onclick="exportToExcel()">Export Excel</button>
+	</div>
+</div>
+
+<script>
+async function loadProgress() {
+    const token = localStorage.getItem("token");
+    const username = localStorage.getItem("userEmail");
+
+    if (!token || !username) {
+        alert("You must be logged in.");
+        window.location.href = "login.html";
+        return;
+    }
+
+    document.getElementById("userName").value = username;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const monthIndex = now.getMonth();
+    const month = String(monthIndex + 1).padStart(2, "0");
+
+    document.getElementById("yearMonthInput").value = `${year}-${month}`;
+
+    const url = `http://localhost:8080/progress/monthly?token=${token}&year=${year}&month=${month}`;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        monthlyData = data;
+        const works = data.HoursWorked.map(min => Math.round(min / 60));
+
+        buildCalendar(year, monthIndex, works);
+
+        const total = works.reduce((a,b)=>a+b, 0);
+
+        document.getElementById("progress-bar").style.width = Math.min(total/160*100,100) + "%";
+        document.getElementById("progress-text").textContent = `${total}/160`;
+
+    } catch (err) {
+        console.error(err);
+        alert("Failed to load progress");
+    }
+}
+
+// CALENDAR
+function buildCalendar(year, monthIndex, hoursArray) {
+    const grid = document.getElementById("calendarGrid");
+    grid.innerHTML = "";
+
+    const firstDay = new Date(year, monthIndex, 1).getDay();
+    const totalDays = new Date(year, monthIndex + 1, 0).getDate();
+
+    // Empty placeholders
+    for (let i = 0; i < firstDay; i++) {
+        const placeholder = document.createElement("div");
+        placeholder.classList.add("empty");
+        grid.appendChild(placeholder);
+    }
+
+    // Days with hours
+    for (let day = 1; day <= totalDays; day++) {
+        const div = document.createElement("div");
+        div.classList.add("day-entry");
+
+        const hours = hoursArray[day - 1] ?? 0;
+
+        div.innerHTML = `
+            <span class="day-number">${day}</span>
+            <span class="hours">${hours}h</span>
+        `;
+
+        grid.appendChild(div);
+    }
+}
+
+document.getElementById("exitBtn").onclick = () => {
+    window.location.href = "dashboard.html";
+};
+
+loadProgress();
+
+//Exporters 
+let monthlyData = null;
+
+// Call it when page loads
+window.onload = loadMonthlyData;
+
+function minutesToHours(minutes) {
+    return (minutes / 60).toFixed(2);
+}
+
+
+function exportToExcel() {
+if(monthlyData || !monthlyData.HoursWorked)
+	{
+	 alert("Data not loaded yet. Please wait..");
+	 return;
+	}
+
+    const data = [];
+
+    let totalMinutes = 0;
+
+    monthlyData.HoursWorked.forEach((minutes, index) => {
+        const day = index + 1;
+        const hours = minutesToHours(minutes);
+
+        totalMinutes += minutes;
+
+        data.push({
+            Day: day,
+            HoursWorked: hours
+        });
+    });
+
+    // Add total row
+    data.push({
+        Day: "TOTAL",
+        HoursWorked: minutesToHours(totalMinutes)
+    });
+
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Monthly Hours");
+
+    const fileName = `Hours_${monthlyData.Year}_${monthlyData.Month}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+}
+
+function exportToPDF() {
+ if (!monthlyData || !monthlyData.HoursWorked)
+    {
+        alert("Data not loaded yet. Please wait.");
+        return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    let y = 10;
+    doc.setFontSize(14);
+    doc.text(`Working Hours - ${monthlyData.Year}/${monthlyData.Month}`, 10, y);
+    y += 10;
+
+    doc.setFontSize(10);
+
+    let totalMinutes = 0;
+
+    monthlyData.HoursWorked.forEach((minutes, index) => {
+        const day = index + 1;
+        const hours = minutesToHours(minutes);
+
+        totalMinutes += minutes;
+
+        doc.text(`Day ${day}: ${hours} hours`, 10, y);
+        y += 6;
+
+        // New page if needed
+        if (y > 280) {
+            doc.addPage();
+            y = 10;
+        }
+    });
+
+    y += 10;
+    doc.setFontSize(12);
+    doc.text(`Total Hours: ${minutesToHours(totalMinutes)}`, 10, y);
+
+    const fileName = `Hours_${monthlyData.Year}_${monthlyData.Month}.pdf`;
+    doc.save(fileName);
+}
+
+
+
+/*function exportToPDF() {
+    alert("Export to PDF clicked");
+    // later: your real PDF export code
+}
+
+function exportToExcel() {
+    alert("Export to Excel clicked");
+    // later: your real Excel export code
+}*/
+
+</script>
+
+</body>
+</html>

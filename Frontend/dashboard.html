@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workday Tracker - Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <div class="dashboard-container">
+  
+    <div class="top-bar">
+	<span id="welcomeText">Welcome</span>
+	</div>
+    <div id="stateBox" class="state-box">
+      <span id="stateText">STATE</span>
+      <p id="timestampText"></p>
+    </div>
+
+    <div class="clock-circle">
+      <span id="clock">0000-00-00 00:00:00.000</span>
+    </div>
+
+    <div class="main-controls">
+	  <button id="clockIn" class="main-btn">Clock In</button>
+	  <button id="clockOut" class="main-btn" disabled>Clock Out</button>
+	</div>
+	
+	<div id="message" class="message"></div>
+	<!-- Hamburger Menu -->
+	<div class="hamburger-menu" id="hamburgerMenu">
+	  <div class="bar"></div>
+	  <div class="bar"></div>
+	  <div class="bar"></div>
+	</div>
+
+<!-- Hidden Sidebar -->
+	<div class="sidebar" id="sidebar">
+	  <button id="progressBtn" class="side-btn">Progress</button>
+
+	  <div class="side-row">
+		<button id="deactivateBtn" class="danger-btn">Deactivate</button>
+		<button id="reactivateBtn" class="success-btn">Reactivate</button>
+	  </div>
+
+	  <button id="logout" class="logout-btn">Logout</button>
+	</div>
+  </div>
+
+  <script>
+    // Timestamp 
+    function getFullTimestamp() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ms = String(now.getMilliseconds()).padStart(3, '0');
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${ms}`;
+    }
+
+    // Live clock
+    function updateClock() {
+      document.getElementById("clock").textContent = getFullTimestamp();
+    }
+    setInterval(updateClock, 100);
+    updateClock();
+
+    // Elements 
+    const stateBox = document.getElementById("stateBox");
+    const stateText = document.getElementById("stateText");
+    const timestampText = document.getElementById("timestampText");
+    const clockInBtn = document.getElementById("clockIn");
+    const clockOutBtn = document.getElementById("clockOut");
+    const messageDiv = document.getElementById("message");
+
+    const BASE_URL = "http://localhost:8080";
+
+    
+    // RESTORE STATE FROM STORAGE
+    function restoreState() {
+      const savedState = localStorage.getItem("state");
+      const savedTime = localStorage.getItem("stateTime");
+
+      if (!savedState) return;
+
+      stateText.textContent = savedState;
+      timestampText.textContent = savedTime;
+
+      if (savedState === "Clocked In") {
+        stateBox.style.backgroundColor = "rgba(0, 255, 0, 0.1)";
+        stateBox.style.borderColor = "#00ff00";
+        stateText.style.color = "#00ff00";
+        timestampText.style.color = "#00ff00";
+        clockInBtn.disabled = true;
+        clockOutBtn.disabled = false;
+      }
+
+      if (savedState === "Clocked Out") {
+        stateBox.style.backgroundColor = "rgba(255, 0, 0, 0.1)";
+        stateBox.style.borderColor = "#ff0000";
+        stateText.style.color = "#ff0000";
+        timestampText.style.color = "#ff0000";
+        clockOutBtn.disabled = true;
+        clockInBtn.disabled = false;
+      }
+    }
+
+    restoreState();
+	
+	//Welcome
+	const welcomeText = document.getElementById("welcomeText");
+	const userEmail = localStorage.getItem("userEmail");
+
+	if (userEmail) {
+	  welcomeText.textContent = "Welcome, " + userEmail.split("@")[0];
+	}
+
+    // Clock In
+    clockInBtn.onclick = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Please log in first!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/attendance/logEvent?token=${token}&eventType=clockin`, {
+          method: "POST",
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const time = getFullTimestamp();
+          messageDiv.textContent = data.message;
+          stateText.textContent = "Clocked In";
+          timestampText.textContent = time;
+
+          // Update UI
+          stateBox.style.backgroundColor = "rgba(0, 255, 0, 0.1)";
+          stateBox.style.borderColor = "#00ff00";
+          stateText.style.color = "#00ff00";
+          timestampText.style.color = "#00ff00";
+          clockInBtn.disabled = true;
+          clockOutBtn.disabled = false;
+
+          // Save state
+          localStorage.setItem("state", "Clocked In");
+          localStorage.setItem("stateTime", time);
+        } else {
+          messageDiv.textContent = "Error: could not clock in.";
+        }
+      } catch (err) {
+        messageDiv.textContent = "Server not reachable.";
+      }
+    };
+
+    // Clock Out
+    clockOutBtn.onclick = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Please log in first!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${BASE_URL}/attendance/logEvent?token=${token}&eventType=clockout`, {
+          method: "POST",
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const time = getFullTimestamp();
+          messageDiv.textContent = data.message;
+          stateText.textContent = "Clocked Out";
+          timestampText.textContent = time;
+
+          // Update UI
+          stateBox.style.backgroundColor = "rgba(255, 0, 0, 0.1)";
+          stateBox.style.borderColor = "#ff0000";
+          stateText.style.color = "#ff0000";
+          timestampText.style.color = "#ff0000";
+          clockOutBtn.disabled = true;
+          clockInBtn.disabled = false;
+
+          // Save state
+          localStorage.setItem("state", "Clocked Out");
+          localStorage.setItem("stateTime", time);
+        } else {
+          messageDiv.textContent = "Error: could not clock out.";
+        }
+      } catch (err) {
+        messageDiv.textContent = "Server not reachable.";
+      }
+    };
+
+    // Navigate to Progress page
+    document.getElementById("progressBtn").onclick = () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Please log in first!");
+        window.location.href = "login.html";
+        return;
+      }
+      window.location.href = "progress.html";
+    };
+
+    // Logout 
+    document.getElementById("logout").onclick = async () => {
+      const token = localStorage.getItem("token");
+      if (token) {
+        try {
+          await fetch(`${BASE_URL}/users/logout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: localStorage.getItem("userEmail") })
+          });
+        } catch (err) {}
+
+      }
+
+      // Clear everything
+      localStorage.removeItem("token");
+      localStorage.removeItem("userEmail");
+      localStorage.removeItem("state");
+      localStorage.removeItem("stateTime");
+
+      window.location.href = "login.html";
+    };
+	
+	const hamburgerMenu = document.getElementById("hamburgerMenu");
+	const sidebar = document.getElementById("sidebar");
+
+	hamburgerMenu.addEventListener("click", () => {
+	  if (sidebar.style.display === "flex") {
+		sidebar.style.display = "none";
+	  } else {
+		sidebar.style.display = "flex";
+	  }
+	});
+
+	//activate and Deactivate buttons 
+	const deactivateBtn = document.getElementById("deactivateBtn");
+	const reactivateBtn = document.getElementById("reactivateBtn");
+	const dashboardContainer = document.querySelector(".dashboard-container");
+
+	// Function to update UI based on active status
+	function updateActiveUI(isActive) {
+	  if (isActive) {
+		deactivateBtn.disabled = false;
+		reactivateBtn.disabled = true;
+		dashboardContainer.style.opacity = "1"; // show features
+	  } else {
+		deactivateBtn.disabled = true;
+		reactivateBtn.disabled = false;
+		dashboardContainer.style.opacity = "0.5"; // dim/hide features
+		alert("Your account is inactive. Logging out...");
+		setTimeout(() => {
+		  localStorage.clear();
+		  window.location.href = "login.html";
+		}, 1000);
+	  }
+	}
+
+	// Call this on page load to restore UI
+	async function restoreActiveStatus() {
+	  const token = localStorage.getItem("token");
+	  if (!token) return;
+
+	  try {
+		const res = await fetch(`${BASE_URL}/users/status?token=${token}`);
+		if (res.ok) {
+		  const data = await res.json();
+		  updateActiveUI(data.active);
+		}
+	  } catch (err) {
+		console.error("Could not fetch active status:", err);
+	  }
+	}
+
+	// Deactivate
+	deactivateBtn.onclick = async () => {
+	  const token = localStorage.getItem("token");
+	  if (!token) return;
+
+	  const confirmed = confirm("Are you sure you want to deactivate your account?");
+	  if (!confirmed) return;
+
+	  try {
+		const res = await fetch(`${BASE_URL}/users/deactivate?token=${token}`, { method: "PUT" });
+		if (res.ok) {
+		  updateActiveUI(false);
+		} else {
+		  alert("Failed to deactivate account");
+		}
+	  } catch (err) {
+		alert("Server not reachable");
+	  }
+	};
+
+	// Reactivate
+	reactivateBtn.onclick = async () => {
+	  const token = localStorage.getItem("token");
+	  if (!token) return;
+
+	  try {
+		const res = await fetch(`${BASE_URL}/users/activate?token=${token}`, { method: "PUT" });
+		if (res.ok) {
+		  updateActiveUI(true);
+		} else {
+		  alert("Failed to reactivate account");
+		}
+	  } catch (err) {
+		alert("Server not reachable");
+	  }
+	};
+
+	// Run on load
+	restoreActiveStatus();
+
+	// hide sidebar when clicking outside
+	document.addEventListener("click", (e) => {
+	  if (!sidebar.contains(e.target) && !hamburgerMenu.contains(e.target)) {
+		sidebar.style.display = "none";
+	  }
+	});
+
+  </script>
+</body>
+</html>

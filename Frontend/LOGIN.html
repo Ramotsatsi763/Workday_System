@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workday Tracker - Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="login-container">
+    <h1>Workday Tracker</h1>
+    <p>Welcome back! Please log in</p>
+
+    <div class="icon">
+      <i class="user-icon">👤</i>
+      <span>LOGIN</span>
+    </div>
+    <hr />
+
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input type="email" id="username" placeholder="e.g khomotso@gmail.com" required />
+
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Enter password" required />
+
+      <button type="submit">LOGIN</button>
+      <p id="errorMsg" style="color: red; margin-top: 10px;"></p>
+    </form>
+	 <p class="login-link">
+        Don't have an account? <a href="register.html">Register here</a>
+    </p>
+  </div>
+ 
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errorMsg = document.getElementById("errorMsg");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault(); // stop form from refreshing
+
+      const email = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!email || !password) {
+        errorMsg.textContent = "Please enter both email and password.";
+        return;
+      }
+
+      try {
+        const response = await fetch("http://localhost:8080/users/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password })
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          errorMsg.textContent = errorText || "Login failed. Please try again.";
+          return;
+        }
+
+        const data = await response.json();
+
+       
+        localStorage.setItem("userEmail", email);
+        localStorage.setItem("token", data.token);
+
+        window.location.href = "dashboard.html";
+      } catch (error) {
+        console.error("Error:", error);
+        errorMsg.textContent = "Server not reachable. Please check your backend connection.";
+      }
+    });
+  </script>
+</body>
+</html>

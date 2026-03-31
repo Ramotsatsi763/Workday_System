@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Register</title>
+<link rel="stylesheet" href="register.css">
+</head>
+
+<body>
+
+<div class="card">
+
+    <h2>Create Account</h2>
+
+    <label>Full Name</label>
+    <input id="fullName" type="text" placeholder="Enter your name">
+
+    <label>Email</label>
+    <input id="email" type="email" placeholder="khomotso@gmail.com">
+
+    <label>Password</label>
+    <input id="password" type="password" placeholder="Enter password">
+
+    <label>Confirm Password</label>
+    <input id="confirmPassword" type="password" placeholder="Confirm password">
+
+    <button id="registerBtn">Register</button>
+
+    <p class="login-link">
+        Already have an account? <a href="login.html">Login here</a>
+    </p>
+
+</div>
+
+<script>
+ document.getElementById("registerBtn").onclick = async () => {
+
+    const name = document.getElementById("fullName").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const pass = document.getElementById("password").value.trim();
+    const confirm = document.getElementById("confirmPassword").value.trim();
+
+    if (!name || !email || !pass || !confirm) {
+        alert("Please fill in all fields.");
+        return;
+    }
+
+    if (pass !== confirm) {
+        alert("Passwords do not match!");
+        return;
+    }
+
+    const payload = {
+        fullName: name,
+        email: email,
+        password: pass
+    };
+
+    try {
+        const res = await fetch("http://localhost:8080/users/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const error = await res.text();
+            alert("Registration failed: " + error);
+            return;
+        }
+
+        alert("Account created successfully!");
+        window.location.href = "login.html";
+
+    } catch (err) {
+        console.error(err);
+        alert("Something went wrong.");
+    }
+};
+
+</script>
+
+</body>
+</html>
